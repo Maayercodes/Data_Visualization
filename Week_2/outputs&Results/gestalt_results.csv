@@ -1,0 +1,8 @@
+participant,stimulus,panel,lines_drawn,true_groups,perceived_groups,reason
+Maayer,connection_no_lines,connection,False,24,2,color
+Maayer,connection,connection,True,24,2,color
+Maayer,enclosure,enclosure,False,4,4,squares
+Maayer,similarity,similarity,False,4,4,color
+Maayer,closure,closure,False,2,2,circles
+Maayer,continuity,continuity,False,2,3,lines
+Maayer,proximity,proximity,False,4,4,objects
