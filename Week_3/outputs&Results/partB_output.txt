@@ -1,0 +1,101 @@
+==========================================================================================
+PART B: LIE FACTOR AUDIT (TUFTE, 1983) — COMPUTED IN PYTHON
+==========================================================================================
+
+Formula:
+  Data Effect    = (Data_Final - Data_Initial) / Data_Initial
+  Graphic Effect = (Ink_Final / Ink_Initial)^ink_dimension - 1.0
+  Lie Factor     = Graphic Effect / Data Effect
+  Tufte Criteria : 0.95 to 1.05 = Honest; > 1.05 = Exaggerates; < 0.95 = Understates
+
+------------------------------------------------------------------------------------------
+QUESTION 1: Audit Table for Published Graphics A-E (5 Marks)
+------------------------------------------------------------------------------------------
+ID  | Subject                        | Data Range     | Data Eff  | Ink Range (Unit, Dim)    | Graph Eff | Lie Factor | Verdict           
+------------------------------------------------------------------------------------------------------------------------------------------
+A   | Corporate tax rate             | 30.0 -> 32.0   |   +0.067  | 4.0 -> 24.0 mm (D=1)     |   +5.000  |      75.00 | exaggerates 75.00x
+B   | Federal health budget (Rs bn)  | 40.0 -> 60.0   |   +0.500  | 1.0 -> 1.5 x scale (D=2) |   +1.250  |       2.50 | exaggerates 2.50x 
+C   | Export earnings ($ bn)         | 25.0 -> 30.0   |   +0.200  | 5.0 -> 6.0 cm (D=1)      |   +0.200  |       1.00 | honest            
+D   | Air-pollution index            | 100.0 -> 150.0 |   +0.500  | 8.0 -> 9.0 cm (D=1)      |   +0.125  |       0.25 | understates (0.25)
+E   | City population (millions)     | 2.0 -> 8.0     |   +3.000  | 1.0 -> 4.0 x radius (D=2) |  +15.000  |       5.00 | exaggerates 5.00x 
+------------------------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------------------
+QUESTION 2: Exactly One Is Honest — Breakdown of All Five Graphics (3 Marks)
+------------------------------------------------------------------------------------------
+• HONEST GRAPHIC:
+  Chart C (Export earnings):
+    - Data rises from $25.0B to $30.0B (+20.0% data effect).
+    - Ink bars grow from 5.0 cm to 6.0 cm from zero baseline (+20.0% graphic effect).
+    - Lie Factor = 1.00 (Perfect compliance with Tufte's 0.95-1.05 range).
+    - Encoding Integrity: Bar lengths are strictly proportional to numerical magnitudes from a shared origin.
+
+• WHAT THE OTHER FOUR DO WRONG:
+  1. Chart A (Corporate tax rate — LF = 75.00, Exaggerates 75x):
+     - Flaw: Truncated Baseline (Broken Scale). Bars start at 29.6% instead of zero.
+     - Ink Encoding: Only bar tips (0.4% vs 2.4% above baseline) are rendered (4.0 mm to 24.0 mm).
+     - Consequence: A minor +6.7% tax increase is displayed as a massive +500.0% physical growth (6-fold).
+
+  2. Chart B (Federal health budget — LF = 2.50, Exaggerates 2.5x):
+     - Flaw: Uncorrected 2D Icon Area Scaling.
+     - Ink Encoding: A coin icon is scaled 1.5x in both height and width.
+     - Consequence: A +50.0% budget rise produces an ink area expansion of 1.5^2 - 1 = +125.0%.
+
+  3. Chart D (Air-pollution index — LF = 0.25, Understates 4x):
+     - Flaw: Compressed Scale / Elevated Baseline.
+     - Ink Encoding: A +50.0% jump in air pollution (100 to 150 AQI) only yields a +12.5% bar height increase (8 to 9 cm).
+     - Consequence: Severe environmental pollution deterioration is minimized to an imperceptible tick.
+
+  4. Chart E (City population — LF = 5.00, Exaggerates 5x):
+     - Flaw: Radius-Encoded Bubble Chart.
+     - Ink Encoding: Circle radius was mapped linearly to population (r_end / r_start = 8.0 / 2.0 = 4.0x).
+     - Consequence: Because circle area scales quadratically (Area = π·r^2), a +300.0% (4x) population rise
+       occupies 4^2 = 16x ink area (+1500.0% graphic effect), exaggerating the real growth by 500%.
+
+------------------------------------------------------------------------------------------
+QUESTION 3: Graphics Requiring ink_dimension = 2 & What Fails If Left at 1 (3 Marks)
+------------------------------------------------------------------------------------------
+• Identified Graphics: Chart B (Coin Icon) and Chart E (Bubble Chart).
+• Why ink_dimension = 2 is required:
+  The human visual system decodes two-dimensional pictorial glyphs, icons, and bubbles by perceived surface
+  area, not by one-dimensional diameter or height.
+• One-Sentence Explanation of What Goes Wrong If Left at 1:
+  'If ink_dimension is left at 1 for an area-encoded graphic, the calculation measures only linear height/radius
+  and completely ignores the quadratic growth of ink on the canvas (Area proportional to scale^2), causing a
+  massively distorted graphic (e.g. Chart E's 16x ink expansion) to falsely register as an honest Lie Factor of 1.0.'
+
+------------------------------------------------------------------------------------------
+QUESTION 4: Why Understated Charts (LF < 1) Are Distortions & Who Benefits (2 Marks)
+------------------------------------------------------------------------------------------
+• Why an understated chart is still a serious distortion:
+  Tufte's graphical integrity principle requires that variation in the graphic must match variation in the data.
+  An understated chart (such as Chart D with LF = 0.25) suppresses data dynamics, misleading the reader into
+  believing a substantial real-world change (+50% increase in hazardous air pollutants) is negligible.
+  Suppressing an alarming trend is just as dishonest and dangerous as fabricating an artificial spike.
+• Who benefits from it:
+  Incumbent regulatory agencies, municipal authorities, polluting industrial corporations, or political bodies
+  responsible for public health and environmental standards benefit directly by concealing regulatory failures,
+  quelling civic alarm, and evading accountability or legal sanctions.
+
+------------------------------------------------------------------------------------------
+QUESTION 5: Chart F (Dual-Axis Chart) Audit & Underlying Reality (2 Marks)
+------------------------------------------------------------------------------------------
+• Why Lie Factor CANNOT be computed for Chart F:
+  Tufte's Lie Factor formula fundamentally assumes that a graphic encodes a single physical quantity against
+  an objective, common scale with a fixed origin/baseline, or evaluates a well-defined percentage change.
+  Chart F plots two independent series (Revenue and Cost) on two separate, arbitrary affine coordinate systems
+  (Left Y: [50, 80], Right Y: [40, 56]). The vertical ink distance between the two lines, their slopes, and
+  their intersection point are mathematical artifacts of the independently chosen axis min/max values.
+  Because the visual relationship changes arbitrarily by adjusting either axis window, the 'effect shown in the
+  graphic' has no objective mathematical numerator — making Lie Factor strictly undefined.
+
+• What the data in case07_dual_axis_series.csv ACTUALLY shows:
+  Revenue exceeded Cost in EVERY SINGLE MONTH without exception:
+    - Jan: Revenue 52M vs Cost 44M -> Profit = +8M PKR
+    - Feb: Revenue 58M vs Cost 46M -> Profit = +12M PKR
+    - Mar: Revenue 61M vs Cost 47M -> Profit = +14M PKR
+    - Apr: Revenue 66M vs Cost 49M -> Profit = +17M PKR
+    - May: Revenue 71M vs Cost 51M -> Profit = +20M PKR
+    - Jun: Revenue 78M vs Cost 53M -> Profit = +25M PKR
+  ShaheenGo NEVER operated at a loss. Net monthly profit expanded continuously by +212.5% from 8M to 25M PKR.
+==========================================================================================
