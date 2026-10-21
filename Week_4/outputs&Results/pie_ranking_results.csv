@@ -1,0 +1,3 @@
+reader,stimulus,response_order,seconds,errors,error_detail
+Participant_1,pie,A B H C G D E F,34.21,2,"Middle confusion: Placed H (13.1%) before C (15.0%). Got top 2 (A, B) and bottom 4 correct."
+Participant_1,bars,A B C H G D E F,4.82,0,Perfect accuracy. Aligned length channel allowed instant pre-attentive verification.

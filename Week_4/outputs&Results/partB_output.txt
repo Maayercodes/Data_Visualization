@@ -1,0 +1,122 @@
+================================================================================
+PART B: SMOOTHING, WINDOWS AND PANEL SHAPE — COMPUTED
+Course: CDB601220 Data Visualization — Week 4
+================================================================================
+
+[Step 0]: Obtaining cleaned daily sessions from Part D cleaning pipeline...
+  Cleaned daily series span: 2024-04-01 to 2025-09-11
+  Total daily periods: 529 days (13 outage days preserved as NaN)
+
+--------------------------------------------------------------------------------
+QUESTION 1: The Window Is a Hypothesis (tslib.window_report)
+--------------------------------------------------------------------------------
+ window    raw_sd  smoothed_sd  variation_removed_pct  periods_lost_each_end
+      7 6841.2249    4743.0328                   30.7                      3
+     28 6841.2249    4524.7228                   33.9                     14
+     91 6841.2249    4223.9703                   38.3                     45
+
+[Detailed Breakdown per Window]:
+  * Window = 7 days:
+    - Target Cycle Removed: 7-day day-of-week / weekly seasonal cycle (weekend dips vs weekday peaks).
+    - Variation Removed: 30.7% of raw standard deviation.
+    - Boundary Loss: 3 days lost at each end (half-window W//2 = 3).
+  * Window = 28 days:
+    - Target Cycle Removed: 4-week / monthly calendar pay-cycle and lunar rhythm.
+    - Variation Removed: 33.9% of raw standard deviation.
+    - Boundary Loss: 14 days lost at each end (half-window W//2 = 14).
+  * Window = 91 days:
+    - Target Cycle Removed: 13-week / quarterly business seasonality.
+    - Variation Removed: 38.3% of raw standard deviation.
+    - Boundary Loss: 45 days lost at each end (half-window W//2 = 45).
+
+[Choice for Part D Dashboard]:
+  Window = 7 days was selected. Why: The fundamental high-frequency confounder identified in the
+  problem brief is that 'the weekend drowns the trend' (Slide 5). A 7-day filter exactly cancels
+  the 7-day day-of-week cycle without oversmoothing, preserving medium-term secular growth while
+  losing only 3 days at the temporal frontier (versus losing 14 or 45 days).
+
+--------------------------------------------------------------------------------
+QUESTION 2: Three Smoothers Against One Spike (Black Friday: 2024-11-29)
+--------------------------------------------------------------------------------
+  Raw value on 2024-11-29 (Black Friday): 113,710 sessions (Brief self-check: 113,710)
+  Surrounding fortnight median: 24,780 sessions (Brief self-check: ~24,600)
+  1. 14-day centred MEAN   : 33,468.2 sessions
+  2. 14-day centred MEDIAN : 24,780.5 sessions
+  3. 14-day EWMA (span=14) : 38,139.3 sessions
+
+[Dashboard vs Quarterly Report Justification]:
+  * Monitoring Dashboard: Use EWMA or Rolling Median.
+    - EWMA is causal, trailing, and responds immediately to sudden infrastructure outages or traffic drops.
+    - Alternatively, Rolling Median provides a robust estimate of typical baseline operating capacity
+      completely immune to single-day extreme promotional spikes (median = 24,781 vs spike = 113,710).
+  * Quarterly Report: Use Rolling Mean (or Total Cumulative Volume).
+    - Quarterly executive reports track economic volume and total booked revenue. The Black Friday spike
+      represents real cash collected and genuine transactions booked. A median completely discards that volume,
+      understating quarterly performance. The mean preserves total integral under the curve (energy conservation).
+
+--------------------------------------------------------------------------------
+QUESTION 3: Decompose It (statsmodels.tsa.seasonal.seasonal_decompose)
+--------------------------------------------------------------------------------
+  * Period = 7 (Weekly Model):
+    - Peak-to-Trough Weekly Amplitude: 7,584.1 sessions (Max: +5,249.2, Min: -2,334.9)
+    - Date of Largest Residual: 2024-11-29
+    - Residual Value at Outlier: +74,607.9 sessions
+    - Interpretation: The residual successfully isolated Black Friday (+74,608 sessions above model expectations).
+      Once predictable trend and repeating day-of-week cycles are subtracted, what remains is the event worth investigating.
+
+  * Period = 365 (Annual Model):
+    [Implementation Note]: statsmodels requires 2 complete cycles (730 observations; series has 529).
+    To evaluate the mathematical effect, tiling 201 observations allows seasonal_decompose to execute.
+    - Peak-to-Trough Annual Amplitude: 98,255.6 sessions
+    - Sentence answering what moves from resid into seasonal:
+      'When period is expanded from 7 to 365, the annual Black Friday promotional surge and holiday shopping
+       season move out of the residual component and are absorbed into the repeating 365-day seasonal component.'
+
+--------------------------------------------------------------------------------
+QUESTION 4: Trailing or Centred (tslib.lag_at_turn)
+--------------------------------------------------------------------------------
+  Window length: 31 days
+  Trailing window turning point: 2024-05-22
+  Centred window turning point : 2024-05-07
+  Lag in days                  : 15 days
+  Theoretical half-window (W//2): 15 days
+  Empirical lag matches theoretical half-window exactly: 15 == 15.
+
+[Live Dashboard Operation Rule]:
+  * Which smoother must a live daily dashboard show?
+    A live daily dashboard refreshing every morning MUST show a trailing rolling window.
+    Why: The current day sits at the temporal frontier of the universe; future data does not exist yet.
+    A centred rolling mean cannot be computed for the most recent W//2 = 15 days without looking into the future.
+  * What must the mandatory caption state?
+    Caption: 'Smoothed via 31-day trailing rolling mean. Turning points reflect an inherent arithmetic phase lag
+    of 15 days relative to true operational turnaround dates.'
+
+--------------------------------------------------------------------------------
+QUESTION 5: The Window Is a Claim (Multiverse Window & Start-Date Matrix)
+--------------------------------------------------------------------------------
+  Tested combinations: 12 start months x 5 window lengths = 60 total fits.
+  * Rising Trend Combinations : 39 (65.0%)
+  * Falling Trend Combinations: 21 (35.0%)
+
+[Why Tufte's Lie Factor Cannot Be Computed for Cherry-Picked Windows]:
+  Tufte's Lie Factor is defined as:
+      Lie Factor = (Size of effect shown in graphic) / (Size of effect in data)
+                 = [ (G_2 - G_1) / G_1 ] / [ (D_2 - D_1) / D_1 ]
+  Why it fails mathematically for time-window selection:
+  Tufte's formula fundamentally assumes that there exists an objective, unique, ground-truth 'Effect in Data'
+  (D_1 and D_2) to serve as a privileged denominator. In a continuous time series, 'the trend' has no objective
+  existence independent of the temporal slice and filter chosen to measure it. By cherry-picking start date
+  t_0 and window length W, an analyst can produce either a rising slope (+39 cases) or a falling slope (-21 cases)
+  from the exact same underlying numbers. Because the denominator Delta_D is undefined without a declared model,
+  the Lie Factor formula divides by an arbitrary choice and yields an arbitrary, uncomputable ratio.
+
+[What Is the Honest Substitute?]:
+  1. Specification Curve / Multiverse Analysis: Report the full distribution of slopes across all plausible
+     windows and start dates rather than a single cherry-picked line.
+  2. Hypothesis-Tied Window Selection: Pre-register the window length based on a known physical mechanism
+     (e.g., W=7 to cancel weekly day-of-week seasonality, as justified in Q1), not visual smoothness.
+  3. Complete Historical Span & Pre-attentive Raw Overlay: Always show the series from its earliest recorded day,
+     overlaying the faint raw line underneath so the reader can visually audit the filter's effect.
+  4. The Symmetry Test (Lecture 2): Ask whether you would have chosen the same start date and window length if it
+     had weakened your narrative instead of strengthening it. If not, it is an editorial edit, not a scientific method.
+================================================================================
