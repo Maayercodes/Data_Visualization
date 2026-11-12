@@ -1,0 +1,126 @@
+================================================================================
+WEEK 6 — TASK A: DATA INTEGRITY AUDIT & CLEANING PIPELINE
+National Grid Authority — Integration Checkpoint
+================================================================================
+
+[FILE 1/4] AUDITING district_grid.csv ...
+  Raw shape: 25 rows, 13 columns
+  Raw dtypes:
+code                    object
+district                object
+zone                    object
+population               int64
+households               int64
+area_km2               float64
+lon                    float64
+lat                    float64
+income_pc_usd            int64
+electrification_pct     object
+solar_kw_installed       int64
+outages                  int64
+outage_minutes           int64
+
+  Key uniqueness audit ('code'):
+  Found 2 rows with duplicated code:
+    - Code: D11 | District: 'Kotla' | Zone: P3 | Outages: 31283
+    - Code: D11 | District: 'Kotla City' | Zone: P3 | Outages: 31280
+
+  Demographic sanity check (Persons per household):
+  National baseline: ~6.5 persons/household.
+  Outliers detected (PPH > 20.0): 1 row(s):
+    - Code: D21 (Ushkan): pop=1,081,000, hh=182 -> PPH = 5,939.6
+
+  Data type & format audit ('electrification_pct'):
+  Rows with literal '%' sign: 2
+    - Code: D04 (Dirgah): raw value = '88.1%'
+    - Code: D18 (Rohtas West): raw value = '72.9%'
+  Genuinely missing electrification_pct (NaN): 3
+
+  Value range audit ('outage_minutes'):
+  Rows with negative sentinel values (-1): 2
+    - Code: D09 (Ilyaspur): outage_minutes = -1
+    - Code: D20 (Tarmak): outage_minutes = -1
+
+  -> Cleaned district register written to: C:\Users\hassa\Desktop\Data_visualization\Week_6\clean\district_grid_clean.csv
+     Cleaned rows: 24, distinct codes: 24
+
+[FILE 2/4] AUDITING grid_daily.csv ...
+  Raw shape: 3061 rows, 5 columns
+
+  Date format audit ('date'):
+  Rows with slash format (DD/MM/YYYY): 174
+  Rows with dash format (YYYY-MM-DD):  2887
+
+  Key uniqueness audit ('date', 'zone'):
+  Duplicate zone-days found: 30 rows (15 duplicate pairs)
+  Zone-days kept after deduplication: 3046
+
+  Calendar completeness audit:
+  Reporting span: 2025-04-01 to 2026-09-11 (529 days)
+  Expected zone-days: 529 days * 6 zones = 3174
+  Actual zone-days filed: 3046
+  Unreported zone-days (calendar gaps): 128
+  Missing zone-days by zone:
+    - Zone P1: 12 missing days
+    - Zone P2: 21 missing days
+    - Zone P3: 15 missing days
+    - Zone P4: 24 missing days
+    - Zone P5: 36 missing days
+    - Zone P6: 20 missing days
+
+  Value range audit ('peak_load_mw'):
+  Unusable SCADA communication failure readings (-1.0): 46
+
+  Monotonicity audit ('cumulative_mwh'):
+    - Zone P4 on 2026-02-17: reading dropped from 21,444,254.8 to 1,180.0 (Physical meter replacement)
+  Total zone-days where meter reading decreases: 1
+
+  Level vs Flow check ('cumulative_mwh'):
+  Zone P1, June 2026 delivered energy (change across period): 1,200,239 MWh
+  Zone P1, June 2026 if sum() is used instead: 574,845,315.3 MWh (479x too big)
+
+  -> Cleaned daily returns written to: C:\Users\hassa\Desktop\Data_visualization\Week_6\clean\grid_daily_clean.csv
+     Cleaned rows: 3046 zone-days across 6 zones
+
+[FILE 3/4] AUDITING generation_mix.csv ...
+  Raw shape: 162 rows, 4 columns
+
+  Part-to-whole exclusivity audit:
+  Total published rows in file: 162
+  Aggregate 'Total' rows:       18 (1 per month across 18 months)
+  Mutual component part rows:   144 (18 months * 8 categories)
+  Maximum discrepancy between parts sum and published monthly total: 2.0 MWh (<= 2 MWh)
+  Sum of all rows in raw file: 384,492,688 MWh
+  Sum of part rows:            192,246,343 MWh
+  Ratio (all rows / part rows): 200.0% (Double counting exact factor of 2)
+
+  -> Cleaned generation mix written to: C:\Users\hassa\Desktop\Data_visualization\Week_6\clean\generation_mix_clean.csv
+     Cleaned part rows: 144 across 18 months
+
+[FILE 4/4] AUDITING regions.geojson & SPATIAL JOIN ...
+  GeoJSON features count: 24
+  Joined features: 24 matched, 0 unmatched GeoJSON, 0 unmatched districts
+
+================================================================================
+VERIFYING ALL 17 EXPECTED BENCHMARKS (TASKS.md)
+================================================================================
+ [1] Rows in cleaned district register:      24 (Expected: 24, one per code) -> PASS
+ [2] Population / households:                57,857,000 / 8,908,512 (Expected: 57,857,000 / 8,908,512) -> PASS
+ [3] Persons per household min-max:          5.70 – 7.36 (Expected: 5.70 – 7.36) -> PASS
+ [4] electrification_pct range & missing:    66.6 – 90.3, 3 missing (Expected: 66.6 – 90.3, 3 missing) -> PASS
+ [5] Usable outage_minutes & duration range: 22 districts, 77 – 214 min (Expected: 22 of 24, 77 – 214 min) -> PASS
+ [6] Interruptions, all districts:          388,879 (Expected: 388,879) -> PASS
+ [7] Zone-days kept in daily file:           3,046 (Expected: 3,046) -> PASS
+ [8] Reporting span:                         2025-04-01 to 2026-09-11 = 3174 slots (Expected: 529 days * 6 = 3,174) -> PASS
+ [9] Zone-days never reported:               128 (Expected: 128) -> PASS
+[10] Unusable peak_load_mw readings:         46 (Expected: 46) -> PASS
+[11] Meter reading decreases:                1 (Expected: exactly 1) -> PASS
+[12] Energy delivered P1 June 2026:          1,200,239 MWh (Expected: 1,200,239 MWh) -> PASS
+[13] P1 June sum() column:                   574,845,315 MWh, 479x too big (Expected: 574,845,315 MWh, 479x) -> PASS
+[14] Generation file part rows:              144 (Expected: 144 = 18 months * 8 categories) -> PASS
+[15] Parts sum vs published totals:          Max diff = 2.0 MWh (Expected: within 2 MWh) -> PASS
+[16] Every row in generation file summed:    200.0% (Expected: exactly 200.0%) -> PASS
+[17] GeoJSON features joined:                24 matched, 0 unmatched (Expected: 24 matched, 0 unmatched) -> PASS
+================================================================================
+OVERALL INTEGRITY STATUS: ALL 17 CHECKS PASSED PERFECTLY
+================================================================================

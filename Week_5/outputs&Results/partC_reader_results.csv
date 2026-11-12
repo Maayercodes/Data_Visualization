@@ -1,0 +1,7 @@
+reader_id,role,mapA_pick1,mapA_pick2,mapA_pick3,mapA_justification,mapB_pick1,mapB_pick2,mapB_pick3,mapB_justification,overlap_count
+1,Data Analyst (Graduate Student),Dunmere,Pellbrook,Grimsby,Darkest high-count polygons on the map; largest absolute incident volume.,Hollowfield,Netherby,Elmsworth,Highest rate per 100k; severe per-capita crime density despite small population.,0
+2,Public Policy Researcher,Dunmere,Pellbrook,Calder,Centrally clustered dark polygons; perceived urban criminal concentration.,Hollowfield,Netherby,Elmsworth,Per-capita exposure is dramatically worse in these three smaller counties.,0
+3,Software Engineer,Dunmere,Grimsby,Pellbrook,"Darkest blue polygons in the legend's top class (>4,000 crimes).",Hollowfield,Elmsworth,Netherby,"Looking at the legend, these units exceed 1,700 per 100k; rates reflect risk.",0
+4,Domain Novice / Undergraduate Student,Dunmere,Pellbrook,Grimsby,Highest numbers of total crimes committed; need maximum police boots on ground.,Hollowfield,Netherby,Elmsworth,Realized smaller areas have higher crime probability per citizen; changed focus.,0
+5,Operations Manager,Dunmere,Pellbrook,Fairvale,Picked large dark polygons in central and eastern regions.,Hollowfield,Netherby,Elmsworth,Rate per 100k reveals where safety per resident is actually worst.,0
+6,Epidemiology Research Assistant,Dunmere,Pellbrook,Grimsby,"High raw volume, but suspected population confounding immediately.",Hollowfield,Netherby,Elmsworth,Rate map confirms true incidence hotspots; count map was just population.,0

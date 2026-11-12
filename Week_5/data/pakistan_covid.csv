@@ -1,0 +1,8 @@
+code,province,cases,population,source_cases,source_pop
+PK-BA,Balochistan,36047,14894402,NIH Pakistan,PBS Census 2023
+PK-SD,Sindh,594449,55696147,NIH Pakistan,PBS Census 2023
+PK-GB,Gilgit-Baltistan,12143,1492000,NIH Pakistan,GB P&D Dept
+PK-JK,Azad Kashmir,43678,4045000,NIH Pakistan,AJK P&D Dept
+PK-KP,Khyber Pakhtunkhwa,225584,40856097,NIH Pakistan,PBS Census 2023
+PK-PB,Punjab,524402,127688922,NIH Pakistan,PBS Census 2023
+PK-IS,Islamabad Capital Territory,139431,2363863,NIH Pakistan,PBS Census 2023

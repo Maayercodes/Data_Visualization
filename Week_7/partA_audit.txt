@@ -1,0 +1,160 @@
+================================================================================
+WEEK 7 — TASK A: DATA INTEGRITY AUDIT & CLEANING PIPELINE
+Federal Transit Authority — The Dashboard Integration Checkpoint
+================================================================================
+
+[FILE 1/4] AUDITING district_transit.csv ...
+  Raw shape: 25 rows, 13 columns
+
+  Key uniqueness & scope audit:
+  Total raw population with D00: 60,747,000 (Expected: 60,747,000)
+  Extra non-district row detected: Code 'D00' - 'Qilabad Capital Territory', pop = 2,890,000
+
+  Spatial Join Key Audit (vs regions.geojson 24 features):
+  GeoJSON features matched as filed: 22 of 24
+    - Malformed district key: 'D 20'
+    - Malformed district key: 'd13'
+
+  Demographic & Per-Capita Usage Audit (boardings per resident):
+  Districts reading as < 1 boarding per resident per year: 3
+    - District D05 (Emnabad): pop = 712,000, boardings_annual = 14,551 -> rate = 0.020
+    - District D15 (Orakcha): pop = 783,000, boardings_annual = 14,668 -> rate = 0.019
+    - District D23 (Wanadar): pop = 1,703,000, boardings_annual = 20,302 -> rate = 0.012
+
+  Data scale audit ('fare_concession_pct'):
+  Rows entered as fractions (< 1.0) rather than percentages: 4
+    - District D02 (Bareli): raw value = 0.327
+    - District D10 (Jandran): raw value = 0.326
+    - District D18 (Rohtas West): raw value = 0.361
+    - District D22 (Virkabad): raw value = 0.426
+
+  Value range audit ('road_km'):
+  Sentinel negative values (-1.0): 2
+    - District D06 (Farwan): road_km = -1.0
+    - District D16 (Panjgora): road_km = -1.0
+
+  -> Cleaned district register written to: C:\Users\hassa\Desktop\Data_visualization\Week_7\clean\district_transit_clean.csv
+     Cleaned rows: 24, distinct codes: 24
+
+[FILE 2/4] AUDITING routes.csv ...
+  Raw shape: 36 rows, 12 columns
+
+  Categorical consistency audit ('mode'):
+  Distinct raw mode labels (6): ['Bus', 'Metro', 'Ferry', 'BRT', 'brt', 'Bus Rapid Transit']
+
+  Value range audit ('punctuality_pct'):
+  Rows with impossible sentinel readings (> 100%): 3
+    - Route R003 (Metro): punctuality_pct = 999.0
+    - Route R025 (Bus): punctuality_pct = 999.0
+    - Route R033 (Ferry): punctuality_pct = 999.0
+
+  Value range audit ('cost_recovery_pct'):
+  Rows with impossible 0.0% recovery despite normal subsidy: 2
+    - Route R022 (Bus): cost_recovery_pct = 0.0%, subsidy = 21.4 PKR/trip
+    - Route R033 (Ferry): cost_recovery_pct = 0.0%, subsidy = 41.5 PKR/trip
+
+  -> Cleaned route table written to: C:\Users\hassa\Desktop\Data_visualization\Week_7\clean\routes_clean.csv
+     Routes per mode: {'Bus': np.int64(22), 'BRT': np.int64(6), 'Metro': np.int64(4), 'Ferry': np.int64(4)}
+  Overlap Analysis (dashlib.overlap_factor):
+    Routes serving > 1 district: 28 of 36; mean 2.56, max 4
+    Net network boardings: 873,564,820
+    Attributed boardings across districts: 2,704,739,571 = 3.096x the network total
+
+[FILE 3/4] AUDITING ridership_daily.csv ...
+  Raw shape: 2159 rows, 7 columns
+
+  Date format audit ('date'):
+  Rows in file's main format (YYYY-MM-DD): 1774
+  Rows not in main format (DD/MM/YYYY):     385
+    - Rows that fail a month-first parse: 230
+    - Rows a month-first parse would silently accept as a different day: 155
+
+  Key uniqueness & re-submission audit ('date', 'mode'):
+  Exact re-submission rows: 30 rows (all mode: Bus, all month: 2026-05)
+  Rows after de-duplication: 2129
+
+  Physical operational sanity check:
+  Rows describing something that cannot happen (on_time > operated): 7
+    - Date 2026-04-21, Mode BRT: oper = 2106, on_time = 2115
+    - Date 2026-09-20, Mode BRT: oper = 1503, on_time = 1520
+    - Date 2026-05-16, Mode BRT: oper = 1843, on_time = 1861
+    - Date 2025-06-14, Mode Metro: oper = 1214, on_time = 1224
+    - Date 2026-04-12, Mode Ferry: oper = 199, on_time = 202
+    - Date 2025-08-26, Mode Metro: oper = 1566, on_time = 1587
+    - Date 2026-01-23, Mode Ferry: oper = 291, on_time = 295
+
+  Calendar completeness audit:
+  Reporting span: 2025-04-01 to 2026-09-30 (548 days * 4 modes = 2192 slots)
+  Slots nobody ever filed: 63
+    - Mode BRT   : 4 unfiled days
+    - Mode Bus   : 19 unfiled days
+    - Mode Ferry : 22 unfiled days
+    - Mode Metro : 18 unfiled days
+  Longest single gap: 14 consecutive days, Metro, 2026-02-09 -> 2026-02-22
+
+  Partial final period audit (2026-09-22 onward):
+  Slots filed from 2026-09-22 onward: 18 of 36 expected (two modes stopped filing)
+    - Mode BRT   : 9 days filed
+    - Mode Bus   : 0 days filed
+    - Mode Ferry : 0 days filed
+    - Mode Metro : 9 days filed
+
+  -> Cleaned daily returns written to: C:\Users\hassa\Desktop\Data_visualization\Week_7\clean\ridership_daily_clean.csv
+     Cleaned rows: 2129
+
+[FILE 4/4] AUDITING fare_revenue.csv ...
+  Raw shape: 288 rows, 5 columns
+
+  Part-to-Whole Exclusivity Audit:
+  Total published rows: 288 = 216 parts + 72 summary 'All tickets' rows
+  Parts checked against published summary: agree exactly, max discrepancy = 0
+  Summing every row gives: 1,868,102,028 journeys (200.0%) and 73,339,906,238 PKR (200.0%)
+  Total journeys (parts): 934,051,014, Total revenue: 36,669,953,119 PKR
+  Mean fare per journey: 39.3 PKR
+  Boardings / Journeys ratio across 18 months: 1.305 (1.30x rule)
+
+  -> Cleaned fare revenue written to: C:\Users\hassa\Desktop\Data_visualization\Week_7\clean\fare_revenue_clean.csv
+     Cleaned part rows: 216
+
+================================================================================
+VERIFYING BENCHMARKS AGAINST TASKS.MD
+================================================================================
+ [1] District register rows in/out:      25 in -> 24 out (Expected: 24, one per code) -> PASS
+ [2] GeoJSON features matched:            22/24 filed -> 24/24 repaired -> PASS
+ [3] Population / households:             57,857,000 / 8,908,512 (Expected: 57,857,000 / 8,908,512) -> PASS
+ [4] Population if D00 kept:             60,747,000 (Expected: 60,747,000) -> PASS
+ [5] boardings_annual after repair:       873,564,130 (Expected: 873,564,130) -> PASS
+ [6] Boardings per 1,000 residents:       4683 – 30655, pooled 15099 (Expected: 4,683 – 30,655, pooled 15,099) -> PASS
+ [7] fare_concession_pct range:           20.9 – 42.6 (Expected: 20.9 – 42.6) -> PASS
+ [8] road_km usable districts:            22 of 24 (Expected: 22 of 24) -> PASS
+ [9] Distinct mode labels:                6 filed -> 4 repaired (Expected: Bus 22, BRT 6, Metro 4, Ferry 4) -> PASS
+[10] punctuality_pct usable:             33 of 36, range 62.9 – 98.8 (Expected: 33 of 36, 62.9 – 98.8) -> PASS
+[11] cost_recovery_pct coded rows:       2 (Expected: 2) -> PASS
+[12] Routes boardings_annual summed:      873,564,820 (diff vs register = 690 boardings, Expected: 873,564,820, < 700) -> PASS
+[13] Attributed boardings & overlap:      2,704,739,571 = 3.096x (Expected: 2,704,739,571 = 3.096x) -> PASS
+[14] Multi-district routes:               28 of 36, mean 2.56, max 4 (Expected: 28 of 36, mean 2.56, max 4) -> PASS
+[15] Daily rows as filed:                 2159 (Expected: 2,159) -> PASS
+[16] Mixed date rows:                     385 (fails month-first: 230, silent swap: 155) (Expected: 385, 230, 155) -> PASS
+[17] Re-submission rows / rows kept:      30 duplicate rows -> 2129 kept (Expected: 30, 2,129) -> PASS
+[18] Impossible rows (on_time > oper):    7 (Expected: 7) -> PASS
+[19] Reporting span slots & unfiled:      2192 slots, 63 unfiled (Expected: 2,192 slots, 63 unfiled) -> PASS
+[20] 12m boardings (clean vs raw):        845,531,940 vs 864,127,819 (+2.20%) (Expected: 845,531,940 vs 864,127,819) -> PASS
+[21] Register vs returns coverage:        845,531,940 / 873,564,130 = 96.8% (Expected: 96.8%, 3.2% unfiled) -> PASS
+[22] Fare table rows (parts + summary):   288 = 216 parts + 72 summary (Expected: 288 = 216 + 72) -> PASS
+[23] Journeys & Revenue (18 months):      934,051,014 journeys, 36,669,953,119 PKR, mean 39.3 PKR (Expected: 934,051,014, 36,669,953,119 PKR, 39.3 PKR) -> PASS
+
+================================================================================
+DASHBOARD CHANNEL PLAN & CVD SAFETY AUDIT
+================================================================================
+dashlib.channel_conflicts() output:
+  ok: True
+  conflicts: {}
+  redundant: {'mode': ['hue', 'y']}
+  positional: {'x': ['date', 'delta_pts', 'lon', 'month'], 'y': ['boardings', 'mode', 'lat', 'share_pct']}
+  channels_used: {'hue': ['mode'], 'x': ['date', 'delta_pts', 'lon', 'month'], 'y': ['boardings', 'mode', 'lat', 'share_pct'], 'lightness': ['boardings_per_1000']}
+
+vizlib.cvd_report() on Dashboard Mode Palette:
+#3B67B1
+#CAB411
+#8A8676
+#9E8C00
